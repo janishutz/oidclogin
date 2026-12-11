@@ -64,21 +64,21 @@ func Configure(r *gin.Engine, app_url string, default_redirect string, stubs_on_
 
 	if issuer == "" || clientID == "" || clientSecret == "" {
 		if stubs_on_unconfigured {
-			log.Println("[JHID] WARNING: OIDC not set up due to missing environment variables. Falling back to stubs")
+			log.Println("[OIDCLOGIN] WARNING: OIDC not set up due to missing environment variables. Falling back to stubs")
 			startStubs(r, check_middleware)
 			return
 		} else {
-			log.Fatal("[JHID] One or more requried environment variables are missing. See docs for more information")
+			log.Fatal("[OIDCLOGIN] One or more requried environment variables are missing. See docs for more information")
 		}
 	}
 
 	if userFunc == nil {
-		log.Println("[JHID] WARNING: No user function defined")
+		log.Println("[OIDCLOGIN] WARNING: No user function defined")
 	}
 
 	provider, err := oidc.NewProvider(context.Background(), issuer)
 	if err != nil {
-		log.Fatal("[JHID] Provider resolution failed with error", err)
+		log.Fatal("[OIDCLOGIN] Provider resolution failed with error", err)
 	}
 
 	verifier = *provider.Verifier(&oidc.Config{ClientID: clientID})
@@ -96,12 +96,12 @@ func Configure(r *gin.Engine, app_url string, default_redirect string, stubs_on_
 	if check_middleware == nil {
 		r.GET("/auth/v2/check", EnsureLogin(false), check_finalizer)
 	} else {
-		log.Println("[JHID] Custom check middleware enabled")
+		log.Println("[OIDCLOGIN] Custom check middleware enabled")
 		r.GET("/auth/v2/check", EnsureLogin(false), check_middleware, check_finalizer)
 	}
 	r.GET("/auth/v2/logout", logoutHandler)
 
-	log.Println("[JHID] Configured successfully")
+	log.Println("[OIDCLOGIN] Configured successfully")
 }
 
 func check_finalizer(ctx *gin.Context) { ctx.JSON(200, gin.H{"success": "true"}) }

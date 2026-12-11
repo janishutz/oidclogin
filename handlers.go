@@ -33,10 +33,18 @@ func callbackHandler(c *gin.Context) {
 	nonce := session.Get("jhid_oauth_nonce")
 	codeVerifier := session.Get("jhid_oauth_code_verifier")
 
-	if c.Query("state") != state || codeVerifier == nil {
-		log.Println("State invalid or verifier was not stored")
+	if c.Query("state") != state {
+		log.Println("[OIDCLOGIN] State invalid")
 		c.HTML(500, "oidcerror.tmpl", gin.H{
 			"error": "ERR_INVALID_STATE",
+		})
+		c.Abort()
+		return
+	}
+	if codeVerifier == nil {
+		log.Println("[OIDCLOGIN] CodeVerifier has not been stored")
+		c.HTML(500, "oidcerror.tmpl", gin.H{
+			"error": "ERR_MISSING_VERIFIER",
 		})
 		c.Abort()
 		return
@@ -45,7 +53,7 @@ func callbackHandler(c *gin.Context) {
 	// Token exchange
 	tok, err := config.Exchange(c, c.Query("code"), oauth2.VerifierOption(codeVerifier.(string)))
 	if err != nil {
-		log.Println("Token exchange failed with error", err)
+		log.Printf("[OIDCLOGIN] Token exchange failed with error %v\n", err)
 		c.HTML(500, "oidcerror.tmpl", gin.H{
 			"error": "ERR_AUTH",
 		})
@@ -56,7 +64,7 @@ func callbackHandler(c *gin.Context) {
 	// Extract ID token
 	rawIdToken, ok := tok.Extra("id_token").(string)
 	if !ok {
-		log.Println("Failed to get ID token", err)
+		log.Printf("[OIDCLOGIN] Failed to get ID token %v\n", err)
 		c.HTML(500, "oidcerror.tmpl", gin.H{
 			"error": "ERR_AUTH",
 		})
@@ -65,7 +73,7 @@ func callbackHandler(c *gin.Context) {
 	}
 	idToken, err := verifier.Verify(c, rawIdToken)
 	if err != nil {
-		log.Println("Token verification failed", err)
+		log.Printf("[OIDCLOGIN] Token verification failed, $v\n", err)
 		c.HTML(500, "oidcerror.tmpl", gin.H{
 			"error": "ERR_AUTH",
 		})
@@ -81,7 +89,7 @@ func callbackHandler(c *gin.Context) {
 		Nonce string `json:"nonce"`
 	}
 	if err := idToken.Claims(&claims); err != nil {
-		log.Println("Token claims generation failed", err)
+		log.Println("[OIDCLOGIN] Token claims generation failed", err)
 		c.HTML(500, "oidcerror.tmpl", gin.H{
 			"error": "ERR_AUTH",
 		})
@@ -91,7 +99,7 @@ func callbackHandler(c *gin.Context) {
 
 	// Verify NONCE
 	if nonce != claims.Nonce {
-		log.Println("Token verification failed (nonce missing)")
+		log.Println("[OIDCLOGIN] Token verification failed (nonce missing)")
 		c.HTML(500, "oidcerror.tmpl", gin.H{
 			"error": "ERR_AUTH",
 		})
