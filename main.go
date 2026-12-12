@@ -104,7 +104,10 @@ func Configure(r *gin.Engine, app_url string, default_redirect string, stubs_on_
 	log.Println("[OIDCLOGIN] Configured successfully")
 }
 
-func check_finalizer(ctx *gin.Context) { ctx.JSON(200, gin.H{"success": "true"}) }
+func check_finalizer(c *gin.Context) {
+	c.Header("Cache-Control", "no-cache")
+	c.JSON(200, gin.H{"success": "true"})
+}
 
 func ErrorHandler() gin.HandlerFunc {
 	return func(c *gin.Context) {

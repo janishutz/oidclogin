@@ -24,6 +24,7 @@ func loginHandler(c *gin.Context) {
 	session.Set("jhid_oauth_nonce", nonce)
 	session.Set("jhid_oauth_code_verifier", codeVerifier)
 	session.Save()
+	c.Header("Cache-Control", "no-cache")
 	c.Redirect(301, config.AuthCodeURL(state, oidc.Nonce(nonce), oauth2.S256ChallengeOption(codeVerifier)))
 }
 
@@ -129,6 +130,7 @@ func callbackHandler(c *gin.Context) {
 	})
 	session.Save()
 
+	c.Header("Cache-Control", "no-cache")
 	if redir != nil {
 		c.Redirect(307, redir.(string))
 	} else {
@@ -144,6 +146,7 @@ func logoutHandler(c *gin.Context) {
 	if c.Query("returnTo") != "" {
 		redir = c.Query("returnTo")
 	}
+	c.Header("Cache-Control", "no-cache")
 	if redir != "" {
 		c.Redirect(307, redir)
 	} else {
