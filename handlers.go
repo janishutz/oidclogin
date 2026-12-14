@@ -141,6 +141,7 @@ func callbackHandler(c *gin.Context) {
 func logoutHandler(c *gin.Context) {
 	session := sessions.Default(c)
 	session.Clear()
+	session.Options(sessions.Options{MaxAge: -1})
 	session.Save()
 	redir := ""
 	if c.Query("returnTo") != "" {
